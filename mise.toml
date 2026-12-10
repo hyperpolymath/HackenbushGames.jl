@@ -1,14 +1,7 @@
 [tools]
 # Language runtimes
-rust = "latest"
 zig = "latest"
 bun = "latest"
-denojs = "latest"
-
-# Package managers
-pnpm = "latest"
-cargo = "latest"
-just = "latest"
 
 # Formatting & Linting
 shfmt = "latest"
@@ -30,15 +23,8 @@ gnu-grep = "latest"
 # Common environment variables
 
 # Task runner alias
-
-[tasks.build]
-run = "cargo build --release"
-
-[tasks.test]
-run = "cargo test"
-
-[tasks.lint]
-run = "bun install --frozen-lockfile && bunx --no-install --bun prettier --check ."
-
-[tasks.fmt]
-run = "bun install --frozen-lockfile && bunx --no-install --bun prettier --write ."
+[alias]
+build = "cargo build --release"
+test = "cargo test"
+lint = "bun install --frozen-lockfile && bunx --no-install --bun prettier --check ."
+fmt = "bun install --frozen-lockfile && bunx --no-install --bun prettier --write ."
