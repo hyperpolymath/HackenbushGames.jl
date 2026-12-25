@@ -127,7 +127,12 @@ end
 Sum of two graphs as a disjoint union.
 """
 function game_sum(a::HackenbushGraph, b::HackenbushGraph)
-    max_node = isempty(a.edges) ? (isempty(a.ground) ? 0 : maximum(a.ground)) : maximum([max(e.u, e.v) for e in a.edges])
+    # Isolated ground nodes count too: otherwise a node of `b` could be shifted
+    # onto one of them and become grounded.
+    max_node = maximum(a.ground; init=0)
+    for e in a.edges
+        max_node = max(max_node, e.u, e.v)
+    end
     offset = max_node + 1
     shifted = Edge[]
     for e in b.edges
@@ -138,11 +143,20 @@ function game_sum(a::HackenbushGraph, b::HackenbushGraph)
 end
 
 """
-Return the simplest dyadic rational strictly between l and r.
+Return the simplest dyadic rational strictly between l and r: the integer of
+smallest absolute value if there is one, otherwise the dyadic with the smallest
+denominator.
 """
 function simplest_dyadic_between(l::Rational{Int}, r::Rational{Int}; max_pow::Int=30)
     if !(l < r)
         error("l must be less than r")
+    end
+    if l < 0 < r
+        return 0//1
+    elseif r <= 0
+        # The search below picks the smallest candidate, which is the simplest
+        # one only on the nonnegative side.
+        return -simplest_dyadic_between(-r, -l; max_pow=max_pow)
     end
     for k in 0:max_pow
         denom = 1 << k
@@ -298,8 +312,34 @@ function to_ascii(graph::HackenbushGraph)
     join(lines, "\n")
 end
 
+# Numeric values of the options of `g`. `complete` is false when an option has
+# no numeric value, or when `depth` ran out with edges still on the board.
+function _numeric_options(g::HackenbushGraph, depth::Int)
+    left = Rational{Int}[]
+    right = Rational{Int}[]
+    isempty(g.edges) && return (left, right, true)
+    depth <= 0 && return (left, right, false)
+
+    complete = true
+    for (player, vals) in ((:left, left), (:right, right))
+        for option in moves(g, player)
+            val = game_value(option; max_depth=depth - 1)
+            if val === nothing
+                complete = false
+            else
+                push!(vals, val)
+            end
+        end
+    end
+    (left, right, complete)
+end
+
 """
 Build the canonical game form {L|R} for small graphs.
+
+Only numeric options can be stored in a `GameForm`. Options without a numeric
+value, or deeper than `max_depth` cuts, are left out; use `game_value` to find
+out whether the position has a numeric value.
 """
 function canonical_game(graph::HackenbushGraph; max_depth::Int=6)
     # Coprocessor dispatch — game tree evaluation is compute-intensive
@@ -309,25 +349,8 @@ function canonical_game(graph::HackenbushGraph; max_depth::Int=6)
         result !== nothing && return result
     end
 
-    function eval_game(g::HackenbushGraph, depth::Int)
-        if isempty(g.edges) || depth <= 0
-            return GameForm(Rational{Int}[], Rational{Int}[])
-        end
-
-        left_vals = Rational{Int}[]
-        right_vals = Rational{Int}[]
-        for option in moves(g, :left)
-            val = game_value(option; max_depth=depth - 1)
-            val === nothing || push!(left_vals, val)
-        end
-        for option in moves(g, :right)
-            val = game_value(option; max_depth=depth - 1)
-            val === nothing || push!(right_vals, val)
-        end
-        simplify_game(GameForm(left_vals, right_vals))
-    end
-
-    eval_game(graph, max_depth)
+    left, right, _ = _numeric_options(graph, max_depth)
+    simplify_game(GameForm(left, right))
 end
 
 """
@@ -353,7 +376,11 @@ function simplify_game(form::GameForm)
 end
 
 """
-Compute a numeric value for small dyadic games.\nReturns nothing when non-numeric options are present.
+Compute a numeric value for small dyadic games.
+
+Returns `nothing` when non-numeric options are present, or when the position
+needs more than `max_depth` cuts to play out. Pass a larger `max_depth` for
+positions with more than 6 edges; the search is exponential in the edge count.
 """
 function game_value(graph::HackenbushGraph; max_depth::Int=6)
     # Coprocessor dispatch — full game evaluation via backend
@@ -382,7 +409,9 @@ function game_value(graph::HackenbushGraph; max_depth::Int=6)
         end
     end
 
-    form = canonical_game(graph; max_depth=max_depth)
+    left_vals, right_vals, complete = _numeric_options(graph, max_depth)
+    complete || return nothing
+    form = simplify_game(GameForm(left_vals, right_vals))
     left = form.left
     right = form.right
 
