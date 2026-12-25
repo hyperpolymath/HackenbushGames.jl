@@ -1,6 +1,6 @@
-link:TOPOLOGY.md[image:https://img.shields.io/badge/Project-Topology-9558B2[Project
+link:TOPOLOGY.adoc[image:https://img.shields.io/badge/Project-Topology-9558B2[Project
 Topology]]
-link:TOPOLOGY.md[image:https://img.shields.io/badge/Completion-100%25-green[Completion
+link:TOPOLOGY.adoc[image:https://img.shields.io/badge/Completion-100%25-green[Completion
 Status]]
 https://www.bestpractices.dev/en/projects/new?repo_url=https://github.com/hyperpolymath/HackenbushGames.jl[image:https://img.shields.io/badge/OpenSSF-Best_Practices-green?logo=opensourcesecurity[OpenSSF
 Best Practices]]
@@ -18,19 +18,13 @@ utilities for nimbers and dyadic rationals.
 
 == Installation
 
-=== From Julia REPL
+HackenbushGames is not yet in the General registry, and neither is its dependency
+AcceleratorGate, so both are added by URL. Julia 1.10 or later is required.
 
 [source,julia]
 ----
 using Pkg
-Pkg.add("HackenbushGames")
-----
-
-=== From Git (Development)
-
-[source,julia]
-----
-using Pkg
+Pkg.add(url="https://github.com/hyperpolymath/AcceleratorGate.jl")
 Pkg.add(url="https://github.com/hyperpolymath/HackenbushGames.jl")
 ----
 
@@ -84,6 +78,10 @@ in the guide; in this package they are documented as concepts and can be
 layered into higher-level analysis later.
 
 == Limitations
+
+`+game_value+` returns `+nothing+` when a position has no numeric value, or when it
+needs more than `+max_depth+` cuts (6 by default) to play out. Pass a larger
+`+max_depth+` for bigger positions.
 
 The `+green_grundy+` evaluator is exponential in the number of edges and
 is intended for small positions and teaching. Larger graphs should use
