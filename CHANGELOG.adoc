@@ -1,0 +1,18 @@
+= Changelog — HackenbushGames.jl
+
+== 1.2.0
+
+=== Fixed
+
+* `+game_value+` returns `+nothing+` instead of a wrong number when a position has
+options without a numeric value, or needs more than `+max_depth+` cuts
+* `+simplest_dyadic_between+` picks the simplest value on ranges that reach below zero
+* `+game_sum+` keeps isolated ground nodes of the first graph apart from the second
+
+=== Changed
+
+* Julia 1.10 is the oldest supported version, as AcceleratorGate requires it
+
+=== Removed
+
+* Nine weak dependencies with placeholder UUIDs that no registry holds
